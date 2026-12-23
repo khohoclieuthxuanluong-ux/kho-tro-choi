@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn tập Toán 2 – Cuối học kì I</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --ink:#2b2d5c; --soft:#6b6f9e; --pink:#ff8fb1; --mint:#5fd3b3; --sky:#6cb8ff;
+    --sun:#ffc94d; --violet:#9b7bff; --ok:#2fbf71; --bad:#ff5d6c; --card:#ffffffd9;
+  }
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:var(--ink);
+    background:linear-gradient(135deg,#e8f4ff 0%,#f3e9ff 45%,#ffeaf2 100%);
+    display:flex;flex-direction:column;overflow:hidden;
+  }
+  /* bong bóng trang trí */
+  .blob{position:fixed;border-radius:50%;filter:blur(2px);opacity:.45;z-index:0;animation:float 9s ease-in-out infinite}
+  .b1{width:220px;height:220px;background:#c9e7ff;left:-60px;top:20%}
+  .b2{width:160px;height:160px;background:#ffd6e5;right:-40px;top:8%;animation-delay:-3s}
+  .b3{width:260px;height:260px;background:#d8ffef;right:12%;bottom:-120px;animation-delay:-6s}
+  .b4{width:120px;height:120px;background:#fff1c2;left:30%;bottom:-40px;animation-delay:-2s}
+  @keyframes float{50%{transform:translateY(-22px) scale(1.05)}}
+
+  /* ===== THANH DANH SÁCH HỌC SINH ===== */
+  #setup{position:relative;z-index:5;background:#ffffffe6;border-bottom:3px solid #e3dcff;box-shadow:0 4px 14px #9b7bff22}
+  .setup-bar{display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+  .setup-bar .tag{font-weight:700;color:var(--violet)}
+  .setup-bar .info{color:var(--soft);font-size:15px}
+  .setup-body{display:none;padding:4px 16px 14px;gap:16px}
+  #setup.open .setup-body{display:flex;flex-wrap:wrap}
+  .setup-body textarea{flex:1 1 380px;min-height:150px;border:2px solid #d9d0ff;border-radius:12px;padding:10px;font:16px/1.45 inherit;font-family:inherit;resize:vertical}
+  .setup-side{flex:0 1 330px;display:flex;flex-direction:column;gap:10px;font-size:15px}
+  .setup-side label{display:flex;gap:8px;align-items:center}
+  select,input[type=text]{font:inherit;padding:6px 10px;border-radius:10px;border:2px solid #d9d0ff}
+  .btn{font:inherit;font-weight:700;border:none;border-radius:999px;padding:8px 18px;cursor:pointer;color:#fff;
+       background:var(--violet);box-shadow:0 4px 0 #6a4fd6;transition:transform .1s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #6a4fd6}
+  .btn.mint{background:var(--mint);box-shadow:0 4px 0 #36a689}
+  .btn.pink{background:var(--pink);box-shadow:0 4px 0 #d9628a}
+  .btn.sun{background:var(--sun);color:#5a3d00;box-shadow:0 4px 0 #d9a224}
+  .btn.ghost{background:#efeaff;color:var(--violet);box-shadow:0 4px 0 #d2c6ff}
+  .btn:disabled{opacity:.5;cursor:default}
+
+  /* ===== SÂN KHẤU TRÌNH CHIẾU ===== */
+  #stage{position:relative;z-index:1;flex:1;display:flex;align-items:center;justify-content:center;padding:14px 18px 70px;min-height:0}
+  .slide{display:none;width:min(1200px,100%);height:100%;max-height:720px;background:var(--card);backdrop-filter:blur(6px);
+         border-radius:28px;box-shadow:0 18px 40px #6b6f9e33;border:3px solid #fff;padding:26px 34px;position:relative;overflow:auto}
+  .slide.active{display:flex;flex-direction:column;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{opacity:0;transform:scale(.94) translateY(16px)}}
+
+  /* slide mở đầu */
+  .title-slide{align-items:center;justify-content:center;text-align:center;gap:14px}
+  .title-slide h1{font-size:clamp(34px,5.4vw,64px);line-height:1.1;background:linear-gradient(90deg,#7b5cff,#ff6fa0,#ff9f43);
+     -webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
+  .title-slide h2{font-size:clamp(18px,2.4vw,28px);color:var(--soft);font-weight:600}
+  .credit{font-size:15px;color:var(--soft);margin-top:6px}
+  .robot{width:clamp(120px,16vw,190px);animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-10px) rotate(-3deg)}}
+  .rules{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .rule{background:#fff;border-radius:16px;padding:10px 16px;font-size:16px;box-shadow:0 4px 10px #9b7bff22}
+
+  /* slide câu hỏi */
+  .q-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .q-num{flex:none;background:linear-gradient(135deg,var(--violet),var(--pink));color:#fff;font-weight:900;border-radius:18px;
+         padding:8px 18px;font-size:clamp(18px,2vw,24px);box-shadow:0 5px 0 #c4568a}
+  .q-level{font-size:14px;color:var(--soft);background:#f1edff;border-radius:999px;padding:4px 12px}
+  .q-body{display:grid;grid-template-columns:1fr 290px;gap:22px;flex:1;min-height:0}
+  .q-text{font-size:clamp(20px,2.3vw,29px);font-weight:700;line-height:1.35;margin-bottom:16px}
+  .q-extra{font-size:clamp(17px,1.9vw,23px);background:#f6f3ff;border-left:6px solid var(--violet);border-radius:12px;padding:8px 14px;margin:-6px 0 14px;line-height:1.5}
+  .opts{display:grid;gap:12px}
+  .opts.two{grid-template-columns:1fr 1fr}
+  .opt{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #e6e0ff;border-radius:18px;padding:10px 14px;
+       font:inherit;font-size:clamp(17px,1.9vw,23px);text-align:left;color:var(--ink);cursor:pointer;transition:transform .15s,border-color .15s}
+  .opt:hover{transform:translateY(-2px);border-color:#c8baff}
+  .opt .let{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px}
+  .opt:nth-child(1) .let{background:#ff8fb1}.opt:nth-child(2) .let{background:#6cb8ff}
+  .opt:nth-child(3) .let{background:#5fd3b3}.opt:nth-child(4) .let{background:#ffb54d}
+  .parts{display:grid;gap:12px}
+  .part{background:#fff;border:3px solid #e6e0ff;border-radius:18px;padding:14px 18px;font-size:clamp(19px,2.1vw,26px);font-weight:600;line-height:1.4}
+  .opt.right{border-color:var(--ok);background:#e5fbef}
+  .opt.right::after{content:"✔";margin-left:auto;color:var(--ok);font-size:28px;font-weight:900}
+  .opt.wrong{border-color:var(--bad);background:#fff0f1;animation:shake .4s}
+  .opt.wrong::after{content:"✘";margin-left:auto;color:var(--bad);font-size:26px;font-weight:900}
+  @keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+  .explain{display:none;margin-top:14px;background:linear-gradient(135deg,#fffbe6,#fff3f8);border:3px dashed var(--sun);
+           border-radius:18px;padding:12px 16px;font-size:clamp(16px,1.75vw,21px);line-height:1.5}
+  .explain.show{display:block;animation:pop .4s}
+  .explain b.t{color:#d98a00}
+
+  /* ô quay học sinh */
+  .picker{background:linear-gradient(160deg,#f2edff,#e6f6ff);border-radius:22px;padding:14px;display:flex;flex-direction:column;
+          align-items:center;gap:12px;border:3px solid #fff;box-shadow:inset 0 0 0 2px #e1d9ff;align-self:start}
+  .picker h3{font-size:18px;color:var(--violet)}
+  .slot{width:100%;height:96px;border-radius:18px;background:#fff;display:grid;place-items:center;text-align:center;
+        font-size:clamp(20px,2.2vw,27px);font-weight:900;color:var(--ink);padding:6px;border:4px solid var(--sun);
+        box-shadow:0 6px 0 #e6b53a, inset 0 -8px 16px #ffe9a8;overflow:hidden}
+  .slot.spinning{color:var(--soft);animation:glow .3s infinite alternate}
+  .slot.done{animation:win .6s}
+  @keyframes glow{to{box-shadow:0 6px 0 #e6b53a, inset 0 -8px 22px #ffd36b}}
+  @keyframes win{30%{transform:scale(1.12)}60%{transform:scale(.97)}}
+  .picker .btn{width:100%;font-size:18px;padding:10px}
+  .left-info{font-size:13px;color:var(--soft);text-align:center}
+
+  .actions{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+
+  /* slide kết thúc */
+  .end-slide{align-items:center;text-align:center;gap:12px}
+  .end-slide h1{font-size:clamp(30px,4.5vw,52px);color:var(--violet)}
+  .board{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:900px}
+  .chip{background:#fff;border-radius:999px;padding:8px 16px;font-size:18px;box-shadow:0 4px 10px #9b7bff22}
+  .chip.top{background:linear-gradient(90deg,#fff3c4,#ffe0ec);font-weight:800}
+
+  /* thanh điều hướng */
+  #nav{position:fixed;z-index:6;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;
+       background:#ffffffe6;padding:8px 14px;border-radius:999px;box-shadow:0 6px 18px #6b6f9e33}
+  #nav .count{min-width:70px;text-align:center;font-weight:800;color:var(--violet)}
+  #nav .btn{padding:6px 16px}
+
+  /* pháo giấy */
+  .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:50;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  .toast{position:fixed;z-index:60;left:50%;top:40%;transform:translate(-50%,-50%);background:#fff;border-radius:24px;
+         padding:18px 30px;font-size:32px;font-weight:900;box-shadow:0 12px 30px #0002;animation:toast 1.6s forwards;pointer-events:none}
+  @keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}
+                   80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+
+  /* ===== CHẾ ĐỘ CHIẾU QUA MẠNG: tắt mọi chuyển động liên tục ===== */
+  body.lite{background:#eef3ff}
+  body.lite .blob{display:none}
+  body.lite *,body.lite *::before,body.lite *::after{animation:none!important;transition:none!important}
+  body.lite .slide{backdrop-filter:none;background:#fff}
+  body.lite .title-slide h1{background:none;color:#7b5cff}
+  body.lite .slot{box-shadow:0 6px 0 #e6b53a}
+  body.lite .toast{transform:translate(-50%,-50%)}
+  .lite-sw{margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:700;color:#2b8a6e;cursor:pointer}
+
+  @media (max-width:860px){ .q-body{grid-template-columns:1fr} .opts.two{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div>
+
+<!-- ===== PHẦN NHẬP DANH SÁCH HỌC SINH ===== -->
+<div id="setup" class="open">
+  <div class="setup-bar">
+    <span class="tag">👩‍🎓 Danh sách học sinh</span>
+    <span class="info" id="listInfo">Chưa có danh sách</span>
+    <button class="btn ghost" id="toggleSetup">Thu gọn ▲</button>
+    <label class="lite-sw" title="Bật khi chiếu màn hình xuống máy học sinh để không bị nhấp nháy"><input type="checkbox" id="lite"> 📡 Chiếu xuống máy HS (tắt hiệu ứng)</label>
+  </div>
+  <div class="setup-body">
+    <textarea id="names" placeholder="Dán hoặc gõ tên học sinh, mỗi bạn một dòng. Ví dụ:&#10;Nguyễn Văn An&#10;Trần Thị Bình&#10;Lê Minh Châu"></textarea>
+    <div class="setup-side">
+      <label>Lớp:
+        <select id="cls">
+          <option>2A</option><option>2B</option><option>2C</option><option>2D</option><option>2E</option><option>Khác</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="noRepeat" checked> Không gọi lại bạn đã được gọi</label>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn mint" id="saveList">💾 Lưu danh sách</button>
+        <button class="btn ghost" id="resetPool">↺ Gọi lại từ đầu</button>
+      </div>
+      <div class="info" style="color:var(--soft);font-size:14px">Mỗi lớp được lưu riêng trên máy này; lần sau mở file chỉ cần chọn lớp.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SÂN KHẤU ===== -->
+<div id="stage"></div>
+
+<div id="nav">
+  <button class="btn ghost" id="prev">◀ Trước</button>
+  <span class="count" id="count">1 / 1</span>
+  <button class="btn" id="next">Tiếp ▶</button>
+  <button class="btn sun" id="full" title="Toàn màn hình">⛶</button>
+</div>
+
+<script>
+/* ================= DỮ LIỆU CÂU HỎI ================= */
+const QUESTIONS = [
+  { q:"Số liền sau của <b>79</b> là:", opts:["78","80","81","70"], ans:1, two:true, level:"Số đến 100",
+    exp:"Số liền sau thì <b>lớn hơn 1 đơn vị</b>: 79 + 1 = <b>80</b>. Còn 78 là số liền <b>trước</b> của 79." },
+  { q:"Số <b>56</b> gồm:", opts:["5 chục và 6 đơn vị","6 chục và 5 đơn vị","50 chục và 6 đơn vị","56 chục"], ans:0, two:true, level:"Số đến 100",
+    exp:"Trong số 56, chữ số <b>5</b> ở hàng <b>chục</b>, chữ số <b>6</b> ở hàng <b>đơn vị</b>. Vậy 56 gồm <b>5 chục và 6 đơn vị</b>." },
+  { q:"Số lớn nhất có hai chữ số là:", opts:["90","98","99","100"], ans:2, two:true, level:"Số đến 100",
+    exp:"Số có hai chữ số lớn nhất khi cả hai chữ số đều là <b>9</b>: đó là <b>99</b>. Số 100 có <b>ba</b> chữ số." },
+  { q:"Trong phép cộng <b>25 + 14 = 39</b>, số <b>39</b> được gọi là:", opts:["Số hạng","Tổng","Hiệu","Số bị trừ"], ans:1, two:true, level:"Thành phần phép tính",
+    exp:"Trong phép cộng: 25 và 14 là <b>số hạng</b>, kết quả 39 là <b>tổng</b>. “Hiệu” và “số bị trừ” là tên gọi trong phép <b>trừ</b>." },
+  { q:"Tính: <b>9 + 6 = ?</b>", opts:["13","14","15","16"], ans:2, two:true, level:"Cộng qua 10",
+    exp:"Tách 6 = <b>1 + 5</b>. Lấy 9 + 1 = <b>10</b>, rồi 10 + 5 = <b>15</b>." },
+  { q:"Tính: <b>13 − 8 = ?</b>", opts:["4","5","6","7"], ans:1, two:true, level:"Trừ qua 10",
+    exp:"Tách 8 = <b>3 + 5</b>. Lấy 13 − 3 = <b>10</b>, rồi 10 − 5 = <b>5</b>." },
+  { q:"Phép tính <b>28 + 7</b> … <b>34</b>. Dấu cần điền vào chỗ chấm là:", opts:["<",">","=","+"], ans:1, two:true, level:"So sánh",
+    exp:"Tính trước: 28 + 7 = <b>35</b>. Vì 35 lớn hơn 34 nên điền dấu <b>&gt;</b>." },
+  { q:"Lan có <b>15</b> nhãn vở, Hà có <b>9</b> nhãn vở. Lan có <b>nhiều hơn</b> Hà mấy nhãn vở?", opts:["5 nhãn vở","6 nhãn vở","7 nhãn vở","24 nhãn vở"], ans:1, two:true, level:"Hơn, kém nhau",
+    exp:"Muốn biết nhiều hơn bao nhiêu, ta lấy số lớn <b>trừ</b> số bé: 15 − 9 = <b>6</b>. Vậy Lan nhiều hơn Hà <b>6 nhãn vở</b>. (24 là kết quả của phép cộng – sai.)" },
+  { q:"Tính: <b>47 + 25 = ?</b>", opts:["62","71","72","612"], ans:2, two:true, level:"Cộng có nhớ",
+    exp:"Đặt tính rồi tính từ phải sang trái: 7 + 5 = 12, viết <b>2</b> nhớ <b>1</b>; 4 + 2 = 6, thêm 1 bằng <b>7</b>. Kết quả <b>72</b>." },
+  { q:"Tính: <b>81 − 36 = ?</b>", opts:["35","44","45","55"], ans:2, two:true, level:"Trừ có nhớ",
+    exp:"1 không trừ được 6, lấy 11 − 6 = <b>5</b>, viết 5 nhớ 1; 3 thêm 1 bằng 4, 8 − 4 = <b>4</b>. Kết quả <b>45</b>." },
+  { q:"Số thích hợp điền vào ô trống: <b>36 + ☐ = 50</b>", opts:["14","16","24","86"], ans:0, two:true, level:"Mức 3",
+    exp:"Muốn tìm số còn thiếu, ta lấy <b>50 − 36 = 14</b>. Thử lại: 36 + 14 = 50 ✔." },
+  { q:"Bao gạo cân nặng <b>5 kg</b>, bao đường cân nặng <b>3 kg</b>. Cả hai bao cân nặng:", opts:["2 kg","8 kg","8 l","53 kg"], ans:1, two:true, level:"Ki-lô-gam",
+    exp:"“Cả hai bao” nên ta làm phép <b>cộng</b>: 5 + 3 = 8. Đơn vị đo cân nặng là <b>ki-lô-gam (kg)</b>, không phải lít. Đáp án <b>8 kg</b>." },
+  { q:"Can to đựng <b>10 l</b> nước, can bé đựng <b>ít hơn</b> can to <b>4 l</b>. Can bé đựng:", opts:["14 l","6 l","6 kg","4 l"], ans:1, two:true, level:"Lít",
+    exp:"“Ít hơn” nên ta làm phép <b>trừ</b>: 10 − 4 = 6. Đơn vị đo lượng nước là <b>lít (l)</b>. Can bé đựng <b>6 l</b>." },
+  { q:"<b>Lít</b> được viết tắt là:", opts:["kg","l","cm","g"], ans:1, two:true, level:"Lít",
+    exp:"Lít viết tắt là <b>l</b>. Còn <b>kg</b> là ki-lô-gam (cân nặng), <b>cm</b> là xăng-ti-mét (độ dài)." },
+  { q:"Đồng hồ có <b>kim ngắn chỉ số 9</b>, <b>kim dài chỉ số 12</b>. Đồng hồ chỉ:", opts:["12 giờ","9 giờ","9 giờ 30 phút","3 giờ"], ans:1, two:true, level:"Xem đồng hồ",
+    exp:"Kim ngắn chỉ <b>giờ</b>, kim dài chỉ <b>phút</b>. Kim dài chỉ số 12 là <b>đúng giờ</b>, kim ngắn chỉ 9 nên đồng hồ chỉ <b>9 giờ</b>." },
+  { q:"<b>1 giờ</b> bằng bao nhiêu phút?", opts:["10 phút","30 phút","60 phút","100 phút"], ans:2, two:true, level:"Giờ – phút",
+    exp:"Kim dài đi hết một vòng là <b>1 giờ</b>, bằng <b>60 phút</b>." },
+  { q:"Một ngày có bao nhiêu giờ?", opts:["12 giờ","24 giờ","30 giờ","60 giờ"], ans:1, two:true, level:"Ngày – giờ",
+    exp:"Một ngày (tính cả ngày lẫn đêm) có <b>24 giờ</b>, bắt đầu từ 12 giờ đêm hôm trước đến 12 giờ đêm hôm sau." },
+  { q:"Tháng 12 có bao nhiêu ngày?", opts:["28 ngày","29 ngày","30 ngày","31 ngày"], ans:3, two:true, level:"Ngày – tháng",
+    exp:"Xem tờ lịch tháng 12: ngày cuối cùng là ngày <b>31</b>. Vậy tháng 12 có <b>31 ngày</b>." },
+  { q:"Hình tứ giác có mấy cạnh?", opts:["3 cạnh","4 cạnh","5 cạnh","6 cạnh"], ans:1, two:true, level:"Hình phẳng",
+    exp:"“Tứ” nghĩa là <b>bốn</b>: hình tứ giác có <b>4 cạnh</b> và 4 đỉnh. Hình có 3 cạnh là hình tam giác." },
+  { q:"Đường gấp khúc ABCD gồm ba đoạn thẳng: AB = <b>3 cm</b>, BC = <b>4 cm</b>, CD = <b>5 cm</b>. Độ dài đường gấp khúc ABCD là:", opts:["7 cm","9 cm","11 cm","12 cm"], ans:3, two:true, level:"Đường gấp khúc",
+    exp:"Độ dài đường gấp khúc bằng <b>tổng độ dài các đoạn thẳng</b>: 3 + 4 + 5 = <b>12 cm</b>." },
+  { essay:true, q:"<b>Đặt tính rồi tính:</b>", parts:["a) 38 + 47","b) 72 − 29"], level:"Tự luận · Cộng, trừ có nhớ",
+    exp:"<b>a)</b> 8 + 7 = 15, viết <b>5</b> nhớ 1; 3 + 4 = 7, thêm 1 bằng <b>8</b> → <b>38 + 47 = 85</b>.<br><b>b)</b> 2 không trừ được 9, lấy 12 − 9 = <b>3</b>, viết 3 nhớ 1; 2 thêm 1 bằng 3, 7 − 3 = <b>4</b> → <b>72 − 29 = 43</b>.<br>Nhớ viết các chữ số <b>thẳng cột</b>: đơn vị thẳng đơn vị, chục thẳng chục." },
+  { essay:true, q:"<b>Bài toán:</b> Lớp 2A có <b>34</b> học sinh. Lớp 2B có <b>nhiều hơn</b> lớp 2A <b>3</b> học sinh. Hỏi lớp 2B có bao nhiêu học sinh?", parts:["Em hãy nêu phép tính và viết bài giải."], level:"Tự luận · Bài toán nhiều hơn",
+    exp:"“Nhiều hơn” nên ta làm phép <b>cộng</b>.<br><b>Bài giải</b><br>Số học sinh lớp 2B có là:<br>34 + 3 = <b>37</b> (học sinh)<br>Đáp số: <b>37 học sinh</b>." },
+  { essay:true, q:"<b>Bài toán:</b> Trên cành cây có <b>52</b> con chim, có <b>18</b> con bay đi. Hỏi trên cành còn lại bao nhiêu con chim?", parts:["Em hãy nêu phép tính và viết bài giải."], level:"Tự luận · Bài toán bớt",
+    exp:"“Bay đi” là <b>bớt đi</b> nên ta làm phép <b>trừ</b>.<br><b>Bài giải</b><br>Số con chim còn lại trên cành là:<br>52 − 18 = <b>34</b> (con)<br>Đáp số: <b>34 con chim</b>." },
+];
+
+/* ================= ROBOT TRANG TRÍ ================= */
+const ROBOT = `<svg class="robot" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <line x1="100" y1="22" x2="100" y2="44" stroke="#9b7bff" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="100" cy="18" r="10" fill="#ff8fb1"/>
+  <rect x="45" y="42" width="110" height="82" rx="28" fill="#cfe8ff" stroke="#6cb8ff" stroke-width="5"/>
+  <rect x="60" y="58" width="80" height="48" rx="18" fill="#2b2d5c"/>
+  <circle cx="83" cy="82" r="9" fill="#5fd3b3"/><circle cx="117" cy="82" r="9" fill="#5fd3b3"/>
+  <path d="M86 96 q14 10 28 0" stroke="#ffc94d" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <rect x="36" y="70" width="12" height="26" rx="6" fill="#9b7bff"/><rect x="152" y="70" width="12" height="26" rx="6" fill="#9b7bff"/>
+  <rect x="62" y="128" width="76" height="52" rx="18" fill="#e9e1ff" stroke="#9b7bff" stroke-width="5"/>
+  <circle cx="100" cy="152" r="10" fill="#ffc94d"/>
+  <path d="M62 140 q-26 -4 -30 -26" stroke="#9b7bff" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M138 140 q26 -4 30 -26" stroke="#9b7bff" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <circle cx="32" cy="112" r="8" fill="#ff8fb1"/><circle cx="168" cy="112" r="8" fill="#ff8fb1"/>
+</svg>`;
+
+/* ================= LƯU TRỮ (an toàn) ================= */
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+
+/* ================= TRẠNG THÁI ================= */
+let students = [];          // danh sách tên
+let pool = [];              // các bạn chưa được gọi
+let stars = {};             // tên -> số sao
+const picked = {};          // câu hỏi -> tên bạn đang trả lời
+const awarded = {};         // câu hỏi -> đã cộng sao chưa
+let current = 0;
+
+/* ================= ÂM THANH (không cần file) ================= */
+let actx;
+function beep(freq, dur=0.08, type="sine", vol=0.15, delay=0){
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    const t = actx.currentTime + delay;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur);
+  }catch(e){}
+}
+const sTick = () => beep(900,0.04,"square",0.05);
+const sWin  = () => [523,659,784,1047].forEach((f,i)=>beep(f,0.18,"triangle",0.18,i*0.1));
+const sRight= () => [659,880,1175].forEach((f,i)=>beep(f,0.16,"sine",0.2,i*0.09));
+const sWrong= () => { beep(220,0.25,"sawtooth",0.12); beep(180,0.3,"sawtooth",0.12,0.15); };
+
+/* ================= DỰNG SLIDE ================= */
+const stage = document.getElementById("stage");
+const LET = ["A","B","C","D"];
+
+function buildSlides(){
+  let html = `
+  <section class="slide title-slide">
+    ${ROBOT}
+    <h1>ÔN TẬP TOÁN 2</h1>
+    <h2>Cuối học kì I · Kết nối tri thức với cuộc sống</h2>
+    <div class="rules">
+      <div class="rule">🎰 Bấm <b>Quay</b> để chọn bạn trả lời</div>
+      <div class="rule">👆 Bấm vào đáp án bạn chọn</div>
+      <div class="rule">⭐ Trả lời đúng được 1 sao</div>
+    </div>
+    <div class="credit">GV: Ninh Tiến Hùng – Tiểu học Xuân Lương</div>
+  </section>`;
+
+  QUESTIONS.forEach((Q,i)=>{
+    html += `
+    <section class="slide" data-q="${i}">
+      <div class="q-head">
+        <span class="q-num">Câu ${i+1}</span><span class="q-level">${Q.level}</span>
+      </div>
+      <div class="q-body">
+        <div>
+          <div class="q-text">${Q.q}</div>
+          ${Q.extra ? `<div class="q-extra">${Q.extra}</div>` : ""}
+          ${Q.essay
+            ? `<div class="parts">${Q.parts.map(p=>`<div class="part">${p}</div>`).join("")}</div>`
+            : `<div class="opts ${Q.two?"two":""}">
+            ${Q.opts.map((o,k)=>`<button class="opt" data-k="${k}"><span class="let">${LET[k]}</span><span>${o}</span></button>`).join("")}
+          </div>`}
+          <div class="actions">
+            <button class="btn sun show-ans">💡 ${Q.essay ? "Hiện gợi ý trả lời" : "Hiện đáp án"}</button>
+            ${Q.essay ? `<button class="btn mint award">⭐ Trả lời tốt (+1 sao)</button>` : ""}
+            <button class="btn ghost reset-q">↺ Làm lại câu này</button>
+          </div>
+          <div class="explain"><b class="t">💡 ${Q.essay ? "Gợi ý trả lời" : "Giải thích"}:</b> ${Q.exp}</div>
+        </div>
+        <aside class="picker">
+          <h3>🎯 Ai sẽ trả lời?</h3>
+          <div class="slot">???</div>
+          <button class="btn pink spin">🎰 Quay</button>
+          <div class="left-info"></div>
+        </aside>
+      </div>
+    </section>`;
+  });
+
+  html += `<section class="slide end-slide" id="endSlide"></section>`;
+  stage.innerHTML = html;
+}
+
+/* ================= ĐIỀU HƯỚNG ================= */
+function slides(){ return [...stage.querySelectorAll(".slide")]; }
+function go(n){
+  const s = slides();
+  current = Math.max(0, Math.min(s.length-1, n));
+  s.forEach((el,i)=>el.classList.toggle("active", i===current));
+  document.getElementById("count").textContent = `${current+1} / ${s.length}`;
+  document.getElementById("prev").disabled = current===0;
+  document.getElementById("next").disabled = current===s.length-1;
+  if (s[current].id==="endSlide") renderEnd();
+  updateLeftInfo();
+}
+document.getElementById("prev").onclick = ()=>go(current-1);
+document.getElementById("next").onclick = ()=>go(current+1);
+document.getElementById("full").onclick = ()=>{
+  try{ document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }catch(e){}
+};
+document.addEventListener("keydown", e=>{
+  if (["TEXTAREA","INPUT","SELECT"].includes(document.activeElement.tagName)) return;
+  if (e.key==="ArrowRight"||e.key==="PageDown") go(current+1);
+  if (e.key==="ArrowLeft"||e.key==="PageUp") go(current-1);
+});
+
+/* ================= DANH SÁCH HỌC SINH ================= */
+const namesEl = document.getElementById("names"), clsEl = document.getElementById("cls");
+function parseNames(txt){
+  return txt.split(/\r?\n|;|,/).map(s=>s.replace(/^\s*\d+[\.\)\-\s]+/,"").trim()).filter(Boolean);
+}
+function loadClass(){
+  const saved = store.get("ontoan2_list_"+clsEl.value);
+  namesEl.value = saved || "";
+  applyList(false);
+}
+function applyList(save=true){
+  students = parseNames(namesEl.value);
+  pool = [...students];
+  stars = {};
+  if (save) store.set("ontoan2_list_"+clsEl.value, students.join("\n"));
+  document.getElementById("listInfo").textContent = students.length
+    ? `Lớp ${clsEl.value} · ${students.length} học sinh` : "Chưa có danh sách – hãy nhập tên học sinh";
+  updateLeftInfo();
+}
+document.getElementById("saveList").onclick = ()=>{
+  applyList(true);
+  if (students.length){ toast(`✅ Đã lưu ${students.length} học sinh`); setupOpen(false); }
+};
+document.getElementById("resetPool").onclick = ()=>{ pool=[...students]; updateLeftInfo(); toast("↺ Gọi lại từ đầu"); };
+clsEl.onchange = loadClass;
+function setupOpen(v){
+  document.getElementById("setup").classList.toggle("open", v);
+  document.getElementById("toggleSetup").textContent = v ? "Thu gọn ▲" : "Sửa danh sách ▼";
+}
+document.getElementById("toggleSetup").onclick = ()=>setupOpen(!document.getElementById("setup").classList.contains("open"));
+
+function updateLeftInfo(){
+  const noRep = document.getElementById("noRepeat").checked;
+  stage.querySelectorAll(".left-info").forEach(el=>{
+    el.textContent = !students.length ? "Chưa có danh sách học sinh"
+      : noRep ? `Còn ${pool.length}/${students.length} bạn chưa được gọi` : `${students.length} học sinh`;
+  });
+}
+document.getElementById("noRepeat").onchange = updateLeftInfo;
+
+/* ================= VÒNG QUAY ================= */
+function spin(slideEl){
+  const slot = slideEl.querySelector(".slot"), btn = slideEl.querySelector(".spin");
+  if (!students.length){ setupOpen(true); toast("📝 Hãy nhập danh sách học sinh trước"); return; }
+  const noRep = document.getElementById("noRepeat").checked;
+  if (noRep && !pool.length){ pool=[...students]; toast("↺ Cả lớp đã được gọi – bắt đầu vòng mới"); }
+  const src = noRep ? pool : students;
+  const winner = src[Math.floor(Math.random()*src.length)];
+
+  btn.disabled = true; slot.classList.remove("done"); slot.classList.add("spinning");
+  const lite = document.body.classList.contains("lite");
+  let delay = lite ? 140 : 50, elapsed = 0;
+  (function step(){
+    slot.textContent = students[Math.floor(Math.random()*students.length)];
+    sTick();
+    elapsed += delay; delay *= lite ? 1.12 : 1.09;
+    if (elapsed < 2600) setTimeout(step, delay);
+    else {
+      slot.textContent = winner;
+      slot.classList.remove("spinning"); slot.classList.add("done");
+      if (noRep) pool.splice(pool.indexOf(winner),1);
+      picked[slideEl.dataset.q] = winner;
+      btn.disabled = false; btn.textContent = "🎰 Quay lại";
+      sWin(); confetti(30); updateLeftInfo();
+    }
+  })();
+}
+
+/* ================= TRẢ LỜI ================= */
+function reveal(slideEl){
+  const Q = QUESTIONS[slideEl.dataset.q];
+  if (!Q.essay) slideEl.querySelectorAll(".opt")[Q.ans].classList.add("right");
+  const ex = slideEl.querySelector(".explain");
+  ex.classList.add("show");
+  setTimeout(()=>{ try{ ex.scrollIntoView({behavior:"smooth",block:"nearest"}); }catch(e){} }, 50);
+}
+function choose(slideEl, k){
+  const qi = slideEl.dataset.q, Q = QUESTIONS[qi];
+  const opt = slideEl.querySelectorAll(".opt")[k];
+  if (opt.classList.contains("right") || opt.classList.contains("wrong")) return;
+  if (k === Q.ans){
+    reveal(slideEl); sRight(); confetti(70);
+    const who = picked[qi];
+    if (who && !awarded[qi]){ stars[who]=(stars[who]||0)+1; awarded[qi]=true; toast(`⭐ ${who} +1 sao!`); }
+    else toast("🎉 Chính xác!");
+  } else {
+    opt.classList.add("wrong"); sWrong();
+    toast("😅 Chưa đúng rồi! Mời bạn khác");
+  }
+}
+function resetQ(slideEl){
+  const qi = slideEl.dataset.q;
+  slideEl.querySelectorAll(".opt").forEach(o=>o.classList.remove("right","wrong"));
+  slideEl.querySelector(".explain").classList.remove("show");
+  slideEl.querySelector(".slot").textContent = "???";
+  slideEl.querySelector(".spin").textContent = "🎰 Quay";
+  delete picked[qi];
+}
+stage.addEventListener("click", e=>{
+  const slideEl = e.target.closest(".slide"); if (!slideEl) return;
+  const opt = e.target.closest(".opt");
+  if (opt) return choose(slideEl, +opt.dataset.k);
+  if (e.target.closest(".spin")) return spin(slideEl);
+  if (e.target.closest(".show-ans")) { reveal(slideEl); beep(784,0.2,"triangle",0.15); return; }
+  if (e.target.closest(".reset-q")) return resetQ(slideEl);
+  if (e.target.closest(".award")) {
+    const qi = slideEl.dataset.q, who = picked[qi];
+    if (!who){ toast("🎰 Hãy quay chọn bạn trả lời trước"); return; }
+    if (awarded[qi]===who){ toast(`${who} đã được cộng sao câu này`); return; }
+    stars[who]=(stars[who]||0)+1; awarded[qi]=who; sRight(); confetti(70); toast(`⭐ ${who} +1 sao!`);
+  }
+});
+
+/* ================= SLIDE KẾT THÚC ================= */
+function renderEnd(){
+  const list = Object.entries(stars).sort((a,b)=>b[1]-a[1]);
+  const max = list.length ? list[0][1] : 0;
+  document.getElementById("endSlide").innerHTML = `
+    ${ROBOT}
+    <h1>🎉 Hoàn thành ôn tập! 🎉</h1>
+    <p style="font-size:20px;color:var(--soft)">Bảng sao của lớp ${clsEl.value}</p>
+    <div class="board">
+      ${list.length ? list.map(([n,s])=>`<span class="chip ${s===max?"top":""}">${s===max?"🏆 ":""}${n}: ${"⭐".repeat(s)}</span>`).join("")
+                    : `<span class="chip">Chưa có bạn nào được cộng sao</span>`}
+    </div>
+    <p style="font-size:18px;margin-top:8px">Các em nhớ ôn lại bài ở nhà nhé! 💜</p>`;
+  confetti(120); sWin();
+}
+
+/* ================= HIỆU ỨNG ================= */
+function confetti(n){
+  if (document.body.classList.contains("lite")) return;
+  const colors=["#ff8fb1","#6cb8ff","#5fd3b3","#ffc94d","#9b7bff"];
+  for(let i=0;i<n;i++){
+    const c=document.createElement("div"); c.className="confetti";
+    c.style.left=Math.random()*100+"vw"; c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(1.6+Math.random()*1.6)+"s"; c.style.animationDelay=Math.random()*0.4+"s";
+    c.style.borderRadius=Math.random()>.5?"50%":"2px";
+    document.body.appendChild(c); setTimeout(()=>c.remove(),3800);
+  }
+}
+function toast(msg){
+  const t=document.createElement("div"); t.className="toast"; t.innerHTML=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), document.body.classList.contains("lite")?1300:1700);
+}
+
+/* ================= KHỞI ĐỘNG ================= */
+buildSlides();
+const liteEl = document.getElementById("lite");
+liteEl.checked = store.get("ontoan2_lite") !== "0";
+document.body.classList.toggle("lite", liteEl.checked);
+liteEl.onchange = ()=>{ document.body.classList.toggle("lite", liteEl.checked); store.set("ontoan2_lite", liteEl.checked?"1":"0"); };
+const lastCls = store.get("ontoan2_cls"); if (lastCls) clsEl.value = lastCls;
+clsEl.addEventListener("change", ()=>store.set("ontoan2_cls", clsEl.value));
+loadClass();
+if (students.length) setupOpen(false);
+go(0);
+</script>
+</body>
+</html>
