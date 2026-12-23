@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thám Hiểm Đại Dương - Mở Rương Kho Báu</title>
+    <!-- Tải Tailwind CSS và Font chữ thân thiện cho trẻ em -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+    <!-- Tải thư viện âm thanh Tone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Baloo 2', cursive, sans-serif;
+            background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 45%, #0369a1 85%, #eab308 100%);
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Hiệu ứng bong bóng nước nổi lên */
+        .bubble {
+            position: fixed;
+            bottom: -50px;
+            background: rgba(255, 255, 255, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: rise infinite ease-in;
+            z-index: 1;
+        }
+
+        @keyframes rise {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(-110vh) scale(1.3);
+                opacity: 0;
+            }
+        }
+
+        /* Hiệu ứng rung rương khi đang đếm ngược */
+        @keyframes wiggle {
+            0%, 100% { transform: rotate(0deg) scale(1.03); }
+            25% { transform: rotate(-4deg) scale(1.06); }
+            75% { transform: rotate(4deg) scale(1.06); }
+        }
+
+        .chest-active {
+            animation: wiggle 0.6s infinite ease-in-out;
+            box-shadow: 0 0 25px #fde047, 0 0 50px #facc15;
+        }
+
+        /* Hiệu ứng bật mở số đáp án */
+        @keyframes popIn {
+            0% { transform: scale(0.2) rotate(-15deg); opacity: 0; }
+            70% { transform: scale(1.2) rotate(5deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .answer-pop {
+            animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Khung bảng gỗ đại dương */
+        .wood-board {
+            background-color: #fef3c7;
+            border: 8px solid #92400e;
+            box-shadow: 0 14px 0 #78350f, 0 20px 30px rgba(0,0,0,0.35);
+        }
+
+        /* Nút bấm nổi 3D */
+        .btn-3d {
+            transition: all 0.1s ease;
+        }
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0,0,0,0.3) !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-6 relative text-slate-800">
+
+    <!-- Vùng chứa bong bóng nước trang trí -->
+    <div id="bubbles-container"></div>
+
+    <!-- Thanh điều khiển trên cùng -->
+    <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 z-10">
+        <div class="flex items-center gap-2 bg-white/90 backdrop-blur px-4 py-1.5 rounded-full shadow-md border-2 border-sky-300">
+            <span class="text-2xl">🐠</span>
+            <span class="font-bold text-sky-800 text-sm sm:text-base">Toán Lớp 2 • Tìm Hiệu</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Nút bật/tắt âm thanh -->
+            <button id="sound-toggle" onclick="toggleSound()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-amber-950 font-bold px-3.5 py-1.5 rounded-full shadow-[0_4px_0_#b45309] flex items-center gap-1.5 text-sm sm:text-base cursor-pointer">
+                <span id="sound-icon">🔊</span>
+                <span id="sound-text">Âm thanh: Bật</span>
+            </button>
+            <!-- Nút chơi lại từ đầu -->
+            <button onclick="resetGame()" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white font-bold px-3.5 py-1.5 rounded-full shadow-[0_4px_0_#9f1239] flex items-center gap-1.5 text-sm sm:text-base cursor-pointer">
+                <span>🔄</span>
+                <span>Chơi lại</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Tiêu đề chính -->
+    <main class="w-full max-w-5xl flex flex-col items-center my-auto z-10 py-2">
+        <div class="bg-amber-800 border-4 border-amber-400 px-6 sm:px-10 py-2.5 sm:py-3 rounded-3xl shadow-[0_8px_0_#451a03] mb-4 sm:mb-6 text-center transform -rotate-1">
+            <h1 class="text-2xl sm:text-4xl md:text-5xl font-extrabold text-yellow-300 tracking-wide drop-shadow-[0_3px_0_#78350f]">
+                THÁM HIỂM ĐẠI DƯƠNG – MỞ RƯƠNG KHO BÁU!
+            </h1>
+        </div>
+
+        <!-- Bảng tương tác chính -->
+        <div class="wood-board w-full rounded-3xl p-3 sm:p-6 relative">
+            
+            <!-- Đồng hồ đếm ngược & Hướng dẫn trạng thái -->
+            <div class="flex flex-col sm:flex-row items-center justify-between bg-sky-100 border-2 border-sky-300 rounded-2xl p-3 mb-4 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-2xl shadow-inner shrink-0">
+                        🤖
+                    </div>
+                    <div>
+                        <p id="instruction-title" class="font-extrabold text-sky-900 text-base sm:text-xl">
+                            Bấm vào chiếc rương có dấu "?" để bắt đầu thử thách 15 giây!
+                        </p>
+                        <p id="instruction-sub" class="text-sky-700 text-xs sm:text-sm font-medium">
+                            Học sinh tính nhẩm và viết kết quả (Hiệu) vào bảng con nhé!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bộ đếm thời gian & Nút mở khóa nhanh -->
+                <div class="flex items-center gap-3 shrink-0">
+                    <div id="timer-box" class="hidden items-center gap-2 bg-amber-100 border-2 border-amber-400 px-4 py-1.5 rounded-2xl">
+                        <span class="text-2xl animate-bounce">⏱️</span>
+                        <span id="timer-display" class="text-2xl sm:text-3xl font-extrabold text-rose-600 w-10 text-center">15s</span>
+                    </div>
+                    <button id="reveal-btn" onclick="revealActiveChest()" class="hidden btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold px-4 py-2 rounded-2xl shadow-[0_4px_0_#065f46] text-sm sm:text-base cursor-pointer">
+                        🔓 Mở Rương Ngay
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lưới bảng Số bị trừ - Số trừ - Hiệu -->
+            <div class="overflow-x-auto pb-1">
+                <div class="min-w-[600px] grid grid-cols-6 gap-2 sm:gap-3 text-center">
+                    
+                    <!-- HÀNG 1: SỐ BỊ TRỪ -->
+                    <div class="bg-amber-400 border-b-4 border-amber-600 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-amber-950 text-lg sm:text-2xl shadow">
+                        Số bị trừ
+                    </div>
+                    <div class="bg-amber-200 border-b-4 border-amber-400 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-slate-800 text-2xl sm:text-4xl">57</div>
+                    <div class="bg-amber-200 border-b-4 border-amber-400 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-slate-800 text-2xl sm:text-4xl">70</div>
+                    <div class="bg-amber-200 border-b-4 border-amber-400 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-slate-800 text-2xl sm:text-4xl">25</div>
+                    <div class="bg-amber-200 border-b-4 border-amber-400 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-slate-800 text-2xl sm:text-4xl">53</div>
+                    <div class="bg-amber-200 border-b-4 border-amber-400 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-slate-800 text-2xl sm:text-4xl">60</div>
+
+                    <!-- HÀNG 2: SỐ TRỪ -->
+                    <div class="bg-sky-500 border-b-4 border-sky-700 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-white text-lg sm:text-2xl shadow">
+                        Số trừ
+                    </div>
+                    <div class="bg-sky-100 border-b-4 border-sky-300 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-sky-950 text-2xl sm:text-4xl">8</div>
+                    <div class="bg-sky-100 border-b-4 border-sky-300 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-sky-950 text-2xl sm:text-4xl">7</div>
+                    <div class="bg-sky-100 border-b-4 border-sky-300 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-sky-950 text-2xl sm:text-4xl">9</div>
+                    <div class="bg-sky-100 border-b-4 border-sky-300 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-sky-950 text-2xl sm:text-4xl">4</div>
+                    <div class="bg-sky-100 border-b-4 border-sky-300 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-sky-950 text-2xl sm:text-4xl">30</div>
+
+                    <!-- HÀNG 3: HIỆU (5 RƯƠNG KHO BÁU) -->
+                    <div class="bg-emerald-500 border-b-4 border-emerald-700 rounded-2xl p-3 sm:p-4 flex items-center justify-center font-extrabold text-white text-lg sm:text-2xl shadow">
+                        Hiệu
+                    </div>
+
+                    <!-- Các ô rương được tạo tự động bằng JS -->
+                    <div id="chest-0" onclick="handleChestClick(0)" class="chest-cell bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-400 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[95px] sm:min-h-[115px] relative"></div>
+                    <div id="chest-1" onclick="handleChestClick(1)" class="chest-cell bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-400 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[95px] sm:min-h-[115px] relative"></div>
+                    <div id="chest-2" onclick="handleChestClick(2)" class="chest-cell bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-400 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[95px] sm:min-h-[115px] relative"></div>
+                    <div id="chest-3" onclick="handleChestClick(3)" class="chest-cell bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-400 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[95px] sm:min-h-[115px] relative"></div>
+                    <div id="chest-4" onclick="handleChestClick(4)" class="chest-cell bg-emerald-100 hover:bg-emerald-200 border-4 border-emerald-400 rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[95px] sm:min-h-[115px] relative"></div>
+
+                </div>
+            </div>
+
+            <!-- Thanh công cụ kiểm tra nhanh đáp án của học sinh (Tùy chọn cho GV/HS tự luyện) -->
+            <div class="mt-5 pt-4 border-t-2 border-amber-300/80 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🤿</span>
+                    <span class="font-bold text-amber-900 text-sm sm:text-base">
+                        Đã mở: <span id="opened-count" class="text-emerald-700 text-lg font-extrabold">0</span>/5 rương
+                    </span>
+                </div>
+
+                <!-- Khu vực nhập thử đáp án nếu học sinh chơi trực tiếp trên máy tính/máy tính bảng -->
+                <div id="quick-input-area" class="hidden flex items-center gap-2 bg-white px-3 py-1.5 rounded-2xl border-2 border-amber-400 shadow-sm">
+                    <label for="student-answer" class="text-sm font-bold text-slate-700">Nhập nhanh đáp án:</label>
+                    <input type="number" id="student-answer" placeholder="?" class="w-16 text-center font-extrabold text-lg border-2 border-sky-300 rounded-xl py-0.5 focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter') checkInputAnswer()">
+                    <button onclick="checkInputAnswer()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white font-bold px-3 py-1 rounded-xl text-sm shadow-[0_3px_0_#0369a1] cursor-pointer">
+                        Kiểm tra
+                    </button>
+                </div>
+
+                <button onclick="revealAllChests()" class="text-xs sm:text-sm font-bold text-amber-800 hover:text-amber-950 underline cursor-pointer">
+                    Hiện tất cả đáp án
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Hộp thoại chúc mừng khi mở hết 5 rương (Thay thế hoàn toàn alert) -->
+    <div id="victory-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-gradient-to-b from-amber-100 to-yellow-200 border-8 border-amber-500 rounded-3xl max-w-lg w-full p-6 text-center shadow-2xl answer-pop relative">
+            <div class="text-6xl mb-2">🏆✨💎</div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-900 mb-2">
+                XUẤT SẮC QUÁ CÁC NHÀ THÁM HIỂM NHÍ!
+            </h2>
+            <p class="text-slate-700 font-medium text-base sm:text-lg mb-4">
+                Tất cả 5 rương kho báu đã được mở khóa thành công!
+            </p>
+            <div class="bg-white/90 rounded-2xl p-4 border-2 border-amber-400 text-left mb-5 space-y-2">
+                <p class="font-bold text-sky-800 text-sm sm:text-base">💡 Ghi nhớ kiến thức:</p>
+                <p class="text-slate-700 text-sm sm:text-base">• Muốn tìm <b>Hiệu</b>, ta lấy <b>Số bị trừ</b> trừ đi <b>Số trừ</b>.</p>
+                <p class="text-slate-700 text-sm sm:text-base">• Thú vị: <span class="font-bold text-emerald-700">57 - 8 = 49</span> và <span class="font-bold text-emerald-700">53 - 4 = 49</span> có Hiệu bằng nhau!</p>
+            </div>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeVictoryModal()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white font-extrabold px-5 py-2.5 rounded-2xl shadow-[0_4px_0_#0369a1] cursor-pointer">
+                    Xem lại bảng
+                </button>
+                <button onclick="resetGame()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold px-5 py-2.5 rounded-2xl shadow-[0_4px_0_#065f46] cursor-pointer">
+                    Chơi lại từ đầu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo phản hồi nhỏ (Toast message) -->
+    <div id="toast-msg" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/90 text-white font-bold px-6 py-3 rounded-full shadow-xl z-50 text-base sm:text-lg transition-all">
+    </div>
+
+    <script>
+        // Dữ liệu 5 cột bài tập từ sách giáo khoa
+        const chestData = [
+            { id: 0, minuend: 57, subtrahend: 8, answer: 49, opened: false },
+            { id: 1, minuend: 70, subtrahend: 7, answer: 63, opened: false },
+            { id: 2, minuend: 25, subtrahend: 9, answer: 16, opened: false },
+            { id: 3, minuend: 53, subtrahend: 4, answer: 49, opened: false },
+            { id: 4, minuend: 60, subtrahend: 30, answer: 30, opened: false }
+        ];
+
+        let activeChestIndex = null;
+        let timerInterval = null;
+        let timeLeft = 15;
+        let soundEnabled = true;
+
+        // Khởi tạo hiệu ứng âm thanh bằng Tone.js (không dùng link ngoài)
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth().toDestination();
+                const now = Tone.now();
+
+                if (type === 'tick') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'alarm') {
+                    synth.triggerAttackRelease("G5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.15);
+                } else if (type === 'open') {
+                    // Hợp âm vui tươi khi mở rương
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.08);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.16);
+                    synth.triggerAttackRelease("C6", "8n", now + 0.24);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("A3", "8n", now);
+                } else if (type === 'victory') {
+                    const notes = ["C5", "E5", "G5", "C6", "G5", "C6"];
+                    notes.forEach((n, idx) => {
+                        synth.triggerAttackRelease(n, "16n", now + idx * 0.12);
+                    });
+                }
+            } catch (e) {
+                console.log("Audio fallback:", e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-text').textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
+        }
+
+        // Vẽ giao diện 5 rương kho báu
+        function renderChests() {
+            let openedCount = 0;
+
+            chestData.forEach((item, index) => {
+                const cell = document.getElementById(`chest-${index}`);
+                cell.className = "chest-cell rounded-2xl p-2 sm:p-3 flex flex-col items-center justify-center cursor-pointer transition-all min-h-[95px] sm:min-h-[115px] relative ";
+
+                if (item.opened) {
+                    openedCount++;
+                    cell.classList.add("bg-yellow-100", "border-4", "border-amber-500", "shadow-inner");
+                    cell.innerHTML = `
+                        <span class="text-xs font-bold text-amber-700 uppercase tracking-wider">Đã mở</span>
+                        <span class="answer-pop text-3xl sm:text-5xl font-extrabold text-rose-600 drop-shadow-sm">${item.answer}</span>
+                    `;
+                } else if (activeChestIndex === index) {
+                    cell.classList.add("bg-amber-200", "border-4", "border-amber-500", "chest-active");
+                    cell.innerHTML = `
+                        <span class="text-xs font-extrabold text-rose-600 bg-white px-2 py-0.5 rounded-full mb-1 shadow-sm">Đang tính...</span>
+                        ${getChestSVG(true)}
+                    `;
+                } else {
+                    cell.classList.add("bg-emerald-100", "hover:bg-emerald-200", "border-4", "border-emerald-400");
+                    cell.innerHTML = `
+                        ${getChestSVG(false)}
+                        <span class="text-xs font-bold text-emerald-800 mt-1">Rương ${index + 1}</span>
+                    `;
+                }
+            });
+
+            document.getElementById('opened-count').textContent = openedCount;
+
+            if (openedCount === chestData.length) {
+                clearInterval(timerInterval);
+                document.getElementById('timer-box').classList.add('hidden');
+                document.getElementById('reveal-btn').classList.add('hidden');
+                document.getElementById('quick-input-area').classList.add('hidden');
+                setTimeout(() => {
+                    playSound('victory');
+                    document.getElementById('victory-modal').classList.remove('hidden');
+                }, 600);
+            }
+        }
+
+        // Tạo icon SVG rương kho báu sắc nét
+        function getChestSVG(isActive) {
+            return `
+                <div class="relative flex items-center justify-center">
+                    <svg class="w-12 h-11 sm:w-16 sm:h-14 drop-shadow" viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="6" y="18" width="52" height="32" rx="6" fill="#B45309" stroke="#451A03" stroke-width="3"/>
+                        <path d="M6 22C6 13.1634 13.1634 6 22 6H42C50.8366 6 58 13.1634 58 22V24H6V22Z" fill="#D97706" stroke="#451A03" stroke-width="3"/>
+                        <rect x="12" y="6" width="6" height="44" fill="#FACC15" stroke="#451A03" stroke-width="2"/>
+                        <rect x="46" y="6" width="6" height="44" fill="#FACC15" stroke="#451A03" stroke-width="2"/>
+                        <rect x="26" y="19" width="12" height="14" rx="3" fill="#FDE047" stroke="#451A03" stroke-width="2.5"/>
+                        <circle cx="32" cy="25" r="2" fill="#451A03"/>
+                    </svg>
+                    <span class="absolute -top-2 -right-2 bg-rose-500 text-white font-extrabold text-sm sm:text-base w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center border-2 border-white shadow">?</span>
+                </div>
+            `;
+        }
+
+        // Xử lý khi bấm vào một chiếc rương
+        function handleChestClick(index) {
+            const item = chestData[index];
+            if (item.opened) {
+                showToast(`Rương ${index + 1}: ${item.minuend} - ${item.subtrahend} = ${item.answer}`);
+                return;
+            }
+
+            // Nếu đang chọn chính rương đó thì mở luôn đáp án
+            if (activeChestIndex === index) {
+                revealChest(index);
+                return;
+            }
+
+            // Bắt đầu lượt đếm ngược 15 giây cho rương mới
+            activeChestIndex = index;
+            startTimer(index);
+            renderChests();
+
+            // Cập nhật hướng dẫn
+            document.getElementById('instruction-title').innerHTML = 
+                `Rương ${index + 1}: Số bị trừ là <span class="text-amber-600">${item.minuend}</span>, Số trừ là <span class="text-sky-600">${item.subtrahend}</span>. Hiệu bằng bao nhiêu?`;
+            document.getElementById('instruction-sub').textContent = 
+                "Viết nhanh kết quả vào bảng con! Bấm 'Mở Rương Ngay' khi hết giờ.";
+
+            const quickArea = document.getElementById('quick-input-area');
+            quickArea.classList.remove('hidden');
+            const inputEl = document.getElementById('student-answer');
+            inputEl.value = '';
+            inputEl.focus();
+        }
+
+        // Đồng hồ đếm ngược 15 giây
+        function startTimer(index) {
+            clearInterval(timerInterval);
+            timeLeft = 15;
+            const timerBox = document.getElementById('timer-box');
+            const timerDisplay = document.getElementById('timer-display');
+            const revealBtn = document.getElementById('reveal-btn');
+
+            timerBox.classList.remove('hidden');
+            timerBox.classList.add('flex');
+            revealBtn.classList.remove('hidden');
+            timerDisplay.textContent = `${timeLeft}s`;
+            timerDisplay.classList.remove('text-red-700', 'scale-110');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerDisplay.textContent = `${timeLeft}s`;
+
+                if (timeLeft <= 5 && timeLeft > 0) {
+                    playSound('tick');
+                    timerDisplay.classList.add('text-red-700', 'scale-110');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    timerDisplay.textContent = "Hết giờ!";
+                    playSound('alarm');
+                    showToast("⏰ Hết giờ! Mời cả lớp giơ bảng con!");
+                }
+            }, 1000);
+        }
+
+        function revealActiveChest() {
+            if (activeChestIndex !== null) {
+                revealChest(activeChestIndex);
+            }
+        }
+
+        // Mở khóa rương và hiển thị đáp án
+        function revealChest(index) {
+            clearInterval(timerInterval);
+            chestData[index].opened = true;
+            playSound('open');
+
+            const item = chestData[index];
+            document.getElementById('instruction-title').innerHTML = 
+                `Chính xác! <span class="text-emerald-700">${item.minuend} - ${item.subtrahend} = ${item.answer}</span> 🎉`;
+            document.getElementById('instruction-sub').textContent = 
+                "Hãy chọn tiếp chiếc rương kho báu tiếp theo nhé!";
+
+            document.getElementById('timer-box').classList.add('hidden');
+            document.getElementById('reveal-btn').classList.add('hidden');
+            document.getElementById('quick-input-area').classList.add('hidden');
+
+            activeChestIndex = null;
+            renderChests();
+        }
+
+        // Kiểm tra đáp án nhập tay trực tiếp trên màn hình
+        function checkInputAnswer() {
+            if (activeChestIndex === null) return;
+            const val = parseInt(document.getElementById('student-answer').value, 10);
+            const target = chestData[activeChestIndex].answer;
+
+            if (isNaN(val)) {
+                showToast("Con hãy nhập một số nhé!");
+                return;
+            }
+
+            if (val === target) {
+                showToast(`🌟 Tuyệt vời! Đáp án ${val} hoàn toàn chính xác!`);
+                revealChest(activeChestIndex);
+            } else {
+                playSound('wrong');
+                showToast(`🤔 Chưa đúng rồi! Con thử trừ lại nhé (${chestData[activeChestIndex].minuend} - ${chestData[activeChestIndex].subtrahend})`);
+                document.getElementById('student-answer').select();
+            }
+        }
+
+        function revealAllChests() {
+            clearInterval(timerInterval);
+            activeChestIndex = null;
+            chestData.forEach(c => c.opened = true);
+            playSound('open');
+            renderChests();
+        }
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            activeChestIndex = null;
+            chestData.forEach(c => c.opened = false);
+            document.getElementById('victory-modal').classList.add('hidden');
+            document.getElementById('timer-box').classList.add('hidden');
+            document.getElementById('reveal-btn').classList.add('hidden');
+            document.getElementById('quick-input-area').classList.add('hidden');
+            document.getElementById('instruction-title').textContent = 'Bấm vào chiếc rương có dấu "?" để bắt đầu thử thách 15 giây!';
+            document.getElementById('instruction-sub').textContent = 'Học sinh tính nhẩm và viết kết quả (Hiệu) vào bảng con nhé!';
+            renderChests();
+        }
+
+        function closeVictoryModal() {
+            document.getElementById('victory-modal').classList.add('hidden');
+        }
+
+        // Hiển thị thông báo nổi
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Tạo hiệu ứng bong bóng dưới đại dương
+        function createBubbles() {
+            const container = document.getElementById('bubbles-container');
+            for (let i = 0; i < 16; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                const size = Math.random() * 25 + 10;
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                bubble.style.left = `${Math.random() * 100}vw`;
+                bubble.style.animationDuration = `${Math.random() * 8 + 6}s`;
+                bubble.style.animationDelay = `${Math.random() * 5}s`;
+                container.appendChild(bubble);
+            }
+        }
+
+        window.onload = function() {
+            createBubbles();
+            renderChests();
+        };
+    </script>
+</body>
+</html>
